@@ -1,0 +1,24 @@
+name: Stage verified Bridge 57 release assets
+on:
+  push:
+    branches: ['stage/b57-h37']
+permissions:
+  contents: write
+jobs:
+  stage:
+    if: github.repository == 'FlamPey/astra-hud-releases'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check hashes and attach to the existing draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          export GH_REPO="$GITHUB_REPOSITORY"
+          test "$(gh api repos/$GH_REPO/releases/501104888 --jq '.draft and .tag_name=="b57-h37"')" = true
+          for file in Astra-Bridge.apk Astra-HUD.bin; do
+            curl --retry 3 -fsSL "https://raw.githubusercontent.com/$GH_REPO/$GITHUB_SHA/$file" -o "$file"
+          done
+          echo '91f805a84e9be9441a6a0d91cc79a110a865dcfe6d5e301084800b0aa5a416f2  Astra-Bridge.apk' | sha256sum -c
+          echo 'c201ac3c3c1340b6045d46bd2eb441004f2223bda2c23d566707e9983b4b1094  Astra-HUD.bin' | sha256sum -c
+          gh release upload b57-h37 Astra-Bridge.apk Astra-HUD.bin
